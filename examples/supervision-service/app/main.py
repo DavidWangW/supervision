@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -21,11 +22,36 @@ from app.schemas.common import ApiInfo
 from app.services.stream_manager import stream_manager
 
 
+def _ignore_connection_reset(
+    loop: asyncio.AbstractEventLoop, context: dict[str, object]
+) -> None:
+    """Silence Windows ProactorEventLoop noise from client-aborted connections.
+
+    Browsers abort in-flight range requests when a video is seeked, closed or
+    replaced, which surfaces as ConnectionResetError inside asyncio's
+    _call_connection_lost callback. Every other unhandled error is still
+    forwarded to the default loop exception handler.
+    """
+    exc = context.get("exception")
+    if isinstance(exc, ConnectionResetError):
+        return
+    loop.default_exception_handler(context)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    loop = asyncio.get_running_loop()
+    previous_handler = loop.get_exception_handler()
+    loop.set_exception_handler(_ignore_connection_reset)
     init_db()
-    yield
-    stream_manager.stop_all()
+    try:
+        yield
+    finally:
+        stream_manager.stop_all()
+        if previous_handler is None:
+            loop.set_exception_handler(None)
+        else:
+            loop.set_exception_handler(previous_handler)
 
 
 app = FastAPI(

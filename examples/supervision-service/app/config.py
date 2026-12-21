@@ -85,6 +85,7 @@ ENV_BACKEND = os.environ.get("SV_ENV_BACKEND", "hybrid").strip().lower()
 
 # OpenAI-compatible endpoint serving the vision model (e.g. LMStudio).
 VLM_BASE_URL = os.environ.get("SV_VLM_BASE_URL", "http://2.0.0.1:1234/v1").strip()
+# VLM_BASE_URL = os.environ.get("SV_VLM_BASE_URL", "http://192.168.139.237:1234/v1").strip()
 # Local LMStudio credential, baked in for convenience so the service runs out
 # of the box. Override with the SV_VLM_API_KEY env var for other deployments;
 # an empty value means no Authorization header is sent.
